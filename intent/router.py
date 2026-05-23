@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from typing import Literal
+from typing import Dict, Literal, Optional
 
 from intent.rules import parse_intent
 
@@ -15,6 +15,7 @@ AGENT_ENABLED = os.environ.get("SPEECHOS_AGENT_ENABLED", "1").lower() in (
     "yes",
 )
 
+# Pre-compiled regex patterns for performance
 ECHO_OR_STATUS = re.compile(
     r"^(failed|error|unable|could not|couldn't|opening|closing|speechos)\b",
     re.IGNORECASE,
@@ -32,7 +33,62 @@ QUESTION_CUES = re.compile(
     re.IGNORECASE,
 )
 
-RULE_PREFIXES = (
+# Volume pattern compiled once
+VOLUME_PATTERN = re.compile(r"^(set )?volume (to )?\d+$", re.IGNORECASE)
+
+# That/the pattern compiled once
+THAT_THE_PATTERN = re.compile(r"\b(that|the)\b", re.IGNORECASE)
+
+
+class PrefixTrie:
+    """Trie data structure for fast prefix matching of rule commands."""
+
+    def __init__(self, prefixes: tuple[str, ...]):
+        self._root: Dict[str, any] = {}
+        self._exact_matches: set[str] = set()
+        self._max_depth = 0
+
+        for prefix in prefixes:
+            self._insert(prefix)
+
+    def _insert(self, prefix: str) -> None:
+        """Insert a prefix into the trie."""
+        node = self._root
+        depth = 0
+        for char in prefix:
+            if char not in node:
+                node[char] = {}
+            node = node[char]
+            depth += 1
+        # Mark end of prefix with special key
+        node["_END_"] = True
+        self._max_depth = max(self._max_depth, depth)
+
+    def has_prefix(self, text: str) -> bool:
+        """Check if text starts with any prefix in the trie."""
+        # First check exact matches (fast path for common commands)
+        if text in self._exact_matches:
+            return True
+
+        # Then check trie
+        node = self._root
+        for i, char in enumerate(text):
+            if "_END_" in node:
+                return True
+            if char not in node:
+                return False
+            node = node[char]
+
+        # Check if we ended at a prefix boundary
+        return "_END_" in node
+
+    def add_exact_match(self, text: str) -> None:
+        """Add an exact match (full command, not just prefix)."""
+        self._exact_matches.add(text)
+
+
+# Build the trie once at module load time
+_RULE_PREFIXES_TRIE = PrefixTrie((
     "open ",
     "close ",
     "run ",
@@ -40,10 +96,6 @@ RULE_PREFIXES = (
     "search ",
     "look up ",
     "find ",
-    "screenshot",
-    "take screenshot",
-    "volume",
-    "set volume",
     "focus ",
     "show desktop",
     "hide app",
@@ -74,7 +126,14 @@ RULE_PREFIXES = (
     "previous track",
     "volume up",
     "volume down",
-)
+))
+
+# Add exact matches for common commands
+_RULE_PREFIXES_TRIE.add_exact_match("screenshot")
+_RULE_PREFIXES_TRIE.add_exact_match("take screenshot")
+_RULE_PREFIXES_TRIE.add_exact_match("take a screenshot")
+_RULE_PREFIXES_TRIE.add_exact_match("volume")
+_RULE_PREFIXES_TRIE.add_exact_match("set volume")
 
 
 @dataclass
@@ -90,11 +149,13 @@ def _rule_intent_known(text: str) -> bool:
 
 
 def _has_rule_prefix(text_lower: str) -> bool:
-    if text_lower in ("screenshot", "take screenshot", "take a screenshot"):
+    """Check if text matches any known rule prefix using optimized trie."""
+    # Use trie for prefix matching (O(m) where m is text length)
+    if _RULE_PREFIXES_TRIE.has_prefix(text_lower):
         return True
-    return any(text_lower.startswith(p) for p in RULE_PREFIXES) or bool(
-        re.match(r"^(set )?volume (to )?\d+$", text_lower)
-    )
+
+    # Special case for volume with number (e.g., "volume 50", "set volume to 80")
+    return bool(VOLUME_PATTERN.match(text_lower))
 
 
 def is_echo_or_status(text: str) -> bool:
@@ -123,7 +184,7 @@ def route(text: str) -> RouteResult:
 
     # Vague phrasing overrides shallow rule match (e.g. "open that video...")
     if VAGUE_CUES.search(raw) and (
-        rule_unknown or re.search(r"\b(that|the)\b", text_lower)
+        rule_unknown or bool(THAT_THE_PATTERN.search(text_lower))
     ):
         return RouteResult("agent", raw, "vague_cues")
 

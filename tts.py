@@ -40,11 +40,11 @@ def _play_with_say(text: str, blocking: bool = False) -> None:
         threading.Thread(target=run, daemon=True).start()
 
 
-def _speak_kokoro(kokoro_speak, text: str) -> None:
+def _speak_kokoro(kokoro_speak, text: str, streaming: bool = True) -> None:
     global _process
     with _SPEAK_LOCK:
         try:
-            kokoro_speak(text)
+            kokoro_speak(text, streaming=streaming)
             _start_cooldown()
         except Exception as e:
             print(f"Kokoro TTS failed: {e}")
@@ -58,11 +58,16 @@ def _speak_kokoro(kokoro_speak, text: str) -> None:
                 _start_cooldown()
 
 
-def speak(text: str, after: bool = False) -> None:
+def speak(text: str, after: bool = False, streaming: Optional[bool] = None) -> None:
     """Speak text using configured backend.
 
     Defaults to Kokoro-82M. Set TTS_BACKEND=say for the macOS voice, or set
     TTS_ALLOW_SAY_FALLBACK=1 to use say if Kokoro is unavailable.
+
+    Args:
+        text: Text to speak.
+        after: If True, block until speech is complete.
+        streaming: If True, use streaming playback for Kokoro. If None, use SPEECHOS_TTS_STREAMING.
     """
     print(f"SpeechOS: {text}")
     if _QUIET:
@@ -77,12 +82,12 @@ def speak(text: str, after: bool = False) -> None:
             from tts_kokoro import speak as kokoro_speak
 
             if blocking:
-                _speak_kokoro(kokoro_speak, text)
+                _speak_kokoro(kokoro_speak, text, streaming=streaming)
                 return
             else:
                 threading.Thread(
                     target=_speak_kokoro,
-                    args=(kokoro_speak, text),
+                    args=(kokoro_speak, text, streaming if streaming is not None else True),
                     daemon=True,
                 ).start()
                 return

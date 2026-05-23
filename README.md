@@ -42,6 +42,22 @@ export OLLAMA_MODEL=llama3.2:3b   # see Ollama section below
 python main.py
 ```
 
+### Multi-Process Pipeline (Experimental)
+
+For improved responsiveness and fault isolation, try the experimental multi-process pipeline:
+
+```bash
+python main_multiprocessing.py
+```
+
+This runs audio capture, STT, agent planning, and TTS in separate processes with:
+- **Fault isolation**: One process crash doesn't crash the entire system
+- **Parallel processing**: STT and TTS can run concurrently
+- **Round-trip latency tracking**: Measures total time from audio capture to TTS completion
+- **Watchdog monitoring**: Automatic process restart on failure
+
+See `docs/multi_process_pipeline_design.md` for the full architecture design.
+
 ### Dev without wake word / Ollama
 
 ```bash
@@ -93,6 +109,10 @@ python main.py
 | `SPEECHOS_MAX_UTTERANCE_MS` | `4000` | Max captured utterance duration |
 | `SPEECHOS_LISTEN_TIMEOUT_MS` | `2500` | Timeout while waiting for speech |
 | `SPEECHOS_TTS_COOLDOWN_MS` | `1500` | Ignore mic input after TTS (prevents echo) |
+| `SPEECHOS_PLANNER_TIMEOUT_SEC` | `30` | Timeout for Ollama planner requests |
+| `SPEECHOS_STT_USE_RESIDENCY` | `1` | Enable model residency management (auto-unload idle models) |
+| `SPEECHOS_STT_IDLE_TIMEOUT_SEC` | `300` | Seconds of inactivity before unloading STT models |
+| `SPEECHOS_TTS_STREAMING` | `1` | Enable streaming TTS playback for lower latency |
 
 Config file: [`config/jarvis.json`](config/jarvis.json) — wake/sleep phrases, timeout, wake models.
 

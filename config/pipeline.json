@@ -1,0 +1,63 @@
+{
+    "processes": {
+        "audio": {
+            "priority": "high",
+            "stack_size": "2MB",
+            "watchdog": {
+                "enabled": true,
+                "max_restarts": 5,
+                "restart_delay": 2.0
+            }
+        },
+        "stt": {
+            "priority": "normal",
+            "stack_size": "2MB",
+            "watchdog": {
+                "enabled": true,
+                "max_restarts": 3,
+                "restart_delay": 5.0
+            }
+        },
+        "brain": {
+            "priority": "normal",
+            "stack_size": "2MB",
+            "watchdog": {
+                "enabled": true,
+                "max_restarts": 3,
+                "restart_delay": 5.0
+            }
+        },
+        "tts": {
+            "priority": "normal",
+            "stack_size": "2MB",
+            "watchdog": {
+                "enabled": true,
+                "max_restarts": 3,
+                "restart_delay": 3.0
+            }
+        }
+    },
+    "queues": {
+        "audio_to_stt": {
+            "max_size": 50
+        },
+        "stt_to_brain": {
+            "max_size": 10
+        },
+        "brain_to_tts": {
+            "max_size": 10
+        },
+        "tts_to_audio": {
+            "max_size": 10
+        },
+        "audio_to_brain": {
+            "max_size": 10
+        },
+        "brain_to_audio": {
+            "max_size": 10
+        },
+        "health": {
+            "max_size": 100
+        }
+    }
+}

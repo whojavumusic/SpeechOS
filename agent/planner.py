@@ -14,6 +14,7 @@ from agent.tools import tools_prompt_block
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 MAX_STEPS = int(os.environ.get("SPEECHOS_AGENT_MAX_STEPS", "5"))
+PLANNER_TIMEOUT_SEC = int(os.environ.get("SPEECHOS_PLANNER_TIMEOUT_SEC", "30"))
 
 SYSTEM_PROMPT = f"""You are Jarvis, a macOS voice assistant planner. Output ONLY valid JSON, no markdown.
 
@@ -60,7 +61,11 @@ def _extract_json(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _ollama_chat(messages: List[Dict[str, str]], *, timeout: int = 120) -> str:
+def _ollama_chat(
+    messages: List[Dict[str, str]], *, timeout: Optional[int] = None
+) -> str:
+    if timeout is None:
+        timeout = PLANNER_TIMEOUT_SEC
     payload = {
         "model": OLLAMA_MODEL,
         "messages": messages,
@@ -98,8 +103,15 @@ def plan(
     *,
     tool_results: Optional[List[Dict[str, Any]]] = None,
     user_followup: Optional[str] = None,
+    timeout: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Call Ollama and return parsed plan dict."""
+    """Call Ollama and return parsed plan dict.
+
+    Args:
+        timeout: Override the default planner timeout in seconds.
+    """
+    if timeout is None:
+        timeout = PLANNER_TIMEOUT_SEC
     user_parts = [f"User request: {user_text}"]
     if _looks_like_non_action_question(user_text):
         user_parts.append(
@@ -119,8 +131,17 @@ def plan(
     ]
 
     try:
-        raw = _ollama_chat(messages)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        raw = _ollama_chat(messages, timeout=timeout)
+    except TimeoutError as e:
+        return {
+            "status": "error",
+            "steps": [],
+            "summary": "",
+            "question": "",
+            "error": f"Planner timeout after {timeout}s: {e}",
+            "timed_out": True,
+        }
+    except (urllib.error.URLError, json.JSONDecodeError) as e:
         return {
             "status": "error",
             "steps": [],

@@ -31,7 +31,14 @@ def _wake_ack_enabled() -> bool:
     )
 
 
-def _handle_command(text: str, session: JarvisSession) -> None:
+def _handle_command(text: str, session: JarvisSession, round_trip_start: float = None) -> None:
+    """Handle a user command with full metrics tracking.
+    
+    Args:
+        text: The command text to process.
+        session: The current user session.
+        round_trip_start: Timestamp when the round-trip started (for latency calculation).
+    """
     session.touch()
     text = strip_wake_prefix(text)
     if not text:
@@ -70,6 +77,13 @@ def _handle_command(text: str, session: JarvisSession) -> None:
     metrics["route_ms"] = route_ms
     metrics["intent_ms"] = round((time.perf_counter() - t_intent) * 1000, 1)
     metrics["turn_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+    
+    # Calculate round-trip latency from audio capture start
+    if round_trip_start is not None:
+        round_trip_ms = round((time.perf_counter() - round_trip_start) * 1000, 1)
+        metrics["round_trip_ms"] = round_trip_ms
+        print(f"Round-trip latency: {round_trip_ms}ms")
+    
     print(f"Turn metrics: {metrics}")
 
 
@@ -120,6 +134,7 @@ def main():
                 session.deactivate()
                 continue
 
+            t_round_trip_start = time.perf_counter()
             text = listen()
             if not text:
                 if session.is_timed_out():
@@ -132,7 +147,7 @@ def main():
                 session.deactivate()
                 continue
 
-            _handle_command(text, session)
+            _handle_command(text, session, round_trip_start=t_round_trip_start)
 
             if session.state == SessionState.SLEEPING:
                 continue

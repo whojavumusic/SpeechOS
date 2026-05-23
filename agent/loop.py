@@ -38,16 +38,35 @@ def run_agent_loop(
         status = parsed["status"]
 
         if status == "error":
-            fallback = try_heuristic_plan(user_text)
-            if fallback:
-                parsed = parse_plan_response(fallback)
-                status = parsed["status"]
-                print("Agent: using heuristic fallback plan")
+            # Check if this was a timeout - use heuristic fallback immediately
+            timed_out = raw_plan.get("timed_out", False)
+            if timed_out:
+                print(f"Agent: planner timed out, trying heuristic fallback")
+                fallback = try_heuristic_plan(user_text)
+                if fallback:
+                    parsed = parse_plan_response(fallback)
+                    status = parsed["status"]
+                    print("Agent: using heuristic fallback plan after timeout")
+                else:
+                    speak("I'm having trouble processing that. Let me try a simpler approach.", after=True)
+                    fallback = try_heuristic_plan(user_text)
+                    if fallback:
+                        parsed = parse_plan_response(fallback)
+                        status = parsed["status"]
+                    else:
+                        speak("I couldn't figure out what to do. Can you rephrase?", after=True)
+                        return False
             else:
-                msg = parsed.get("error") or "I could not plan that request."
-                speak(msg, after=True)
-                print(f"Agent error: {msg}")
-                return False
+                fallback = try_heuristic_plan(user_text)
+                if fallback:
+                    parsed = parse_plan_response(fallback)
+                    status = parsed["status"]
+                    print("Agent: using heuristic fallback plan")
+                else:
+                    msg = parsed.get("error") or "I could not plan that request."
+                    speak(msg, after=True)
+                    print(f"Agent error: {msg}")
+                    return False
 
         if status == "clarify":
             if clarifications_used >= MAX_CLARIFY:

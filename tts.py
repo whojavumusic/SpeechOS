@@ -21,8 +21,8 @@ def _start_cooldown() -> None:
     _listen_blocked_until = time.time() + _COOLDOWN_SEC
 
 
-def _play_with_say(text: str, after: bool = False) -> None:
-    """Play using macOS 'say' preserving prior behavior."""
+def _play_with_say(text: str, blocking: bool = False) -> None:
+    """Play using macOS 'say'. Non-blocking by default unless `blocking=True`."""
 
     def run() -> None:
         global _process
@@ -34,10 +34,10 @@ def _play_with_say(text: str, after: bool = False) -> None:
             except Exception as e:
                 print(f"TTS Error: {e}")
 
-    if after:
-        threading.Thread(target=run, daemon=True).start()
-    else:
+    if blocking:
         run()
+    else:
+        threading.Thread(target=run, daemon=True).start()
 
 
 def _speak_kokoro(kokoro_speak, text: str) -> None:
@@ -65,26 +65,26 @@ def speak(text: str, after: bool = False) -> None:
     TTS_ALLOW_SAY_FALLBACK=1 to use say if Kokoro is unavailable.
     """
     print(f"SpeechOS: {text}")
-    _start_cooldown()
     if _QUIET:
         return
+    # Decide whether the caller expects blocking behavior.
+    blocking_env = os.environ.get("TTS_BLOCKING", "0").lower() in ("1", "true", "yes")
+    blocking = blocking_env or after
 
     backend = os.environ.get("TTS_BACKEND", "kokoro").lower()
     if backend == "kokoro":
         try:
             from tts_kokoro import speak as kokoro_speak
 
-            if after:
-                # play in background
+            if blocking:
+                _speak_kokoro(kokoro_speak, text)
+                return
+            else:
                 threading.Thread(
                     target=_speak_kokoro,
                     args=(kokoro_speak, text),
                     daemon=True,
                 ).start()
-                return
-            else:
-                # blocking play
-                _speak_kokoro(kokoro_speak, text)
                 return
         except Exception as e:
             print(f"Kokoro TTS failed: {e}")
@@ -95,8 +95,8 @@ def speak(text: str, after: bool = False) -> None:
             ):
                 return
 
-    # Fallback to macOS 'say'
-    _play_with_say(text, after=after)
+    # Fallback to macOS 'say' (non-blocking by default)
+    _play_with_say(text, blocking=blocking)
 
 
 def prewarm() -> None:

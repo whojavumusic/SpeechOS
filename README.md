@@ -58,6 +58,31 @@ This runs audio capture, STT, agent planning, and TTS in separate processes with
 
 See `docs/multi_process_pipeline_design.md` for the full architecture design.
 
+### Using the Hugging Face Model Server (instead of Ollama)
+
+SpeechOS can run models directly from Hugging Face, eliminating the need for a separate Ollama process:
+
+```bash
+# Install extra dependencies for the model server
+pip install transformers torch pillow accelerate
+
+# (Optional) See available model aliases
+python model_server.py --list-models
+
+# Start the model server (default: port 11434)
+python model_server.py
+
+# In another terminal, run SpeechOS as usual
+python main.py
+```
+
+The model server provides an Ollama-compatible HTTP API, so existing code works unchanged. It supports:
+- **Text models** for the agent/planner (e.g., `llama3.2:3b` → `meta-llama/Llama-3.2-3B-Instruct`)
+- **Vision models** for screen analysis (e.g., `llava:7b` → `llava-hf/llava-1.5-7b-hf`)
+- **Model caching** in `~/.cache/speechos/models/`
+- **JSON format** mode for structured planner output
+- **Preloading** for faster startup (`--preload-text --preload-vision`)
+
 ### Dev without wake word / Ollama
 
 ```bash
@@ -113,6 +138,9 @@ python main.py
 | `SPEECHOS_STT_USE_RESIDENCY` | `1` | Enable model residency management (auto-unload idle models) |
 | `SPEECHOS_STT_IDLE_TIMEOUT_SEC` | `300` | Seconds of inactivity before unloading STT models |
 | `SPEECHOS_TTS_STREAMING` | `1` | Enable streaming TTS playback for lower latency |
+| `SPEECHOS_CONFIRMATION_ENABLED` | `1` | Enable voice confirmation for destructive actions |
+| `SPEECHOS_KEYCHAIN_SERVICE` | `SpeechOS` | macOS Keychain service name for credential storage |
+| `SPEECHOS_PIPELINE_CONFIG` | `config/pipeline.json` | Pipeline configuration file path |
 
 Config file: [`config/jarvis.json`](config/jarvis.json) — wake/sleep phrases, timeout, wake models.
 
@@ -266,6 +294,9 @@ vision/      local Ollama screen vision
 intent/      rules + router
 executors/   macOS tools (search, open URL, apps)
 mcp/         MCP-compatible action server
-config/      jarvis.json, app aliases
+pipeline/    multi-process pipeline (experimental)
+security/    secure credential storage (Keychain/encrypted)
+observability/ metrics collection and health checks
+config/      jarvis.json, app aliases, pipeline config
 services/    GPU Parakeet server
 ```

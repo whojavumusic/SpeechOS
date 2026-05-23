@@ -12,11 +12,13 @@ class ActionSpec:
     description: str
     args: Dict[str, str] = field(default_factory=dict)
     aliases: tuple[str, ...] = ()
-    safety: str = "safe"
+    safety: str = "safe"  # "safe", "confirm", "restricted"
     planner_visible: bool = True
     mcp_visible: bool = True
     timeout_sec: int = 5
     executor: str | None = None
+    requires_confirmation: bool = False  # Voice confirmation before execution
+    confirmation_message: str = ""  # Custom message for confirmation prompt
 
     def tool_schema(self) -> Dict[str, Any]:
         return {
@@ -39,6 +41,8 @@ _ACTIONS: tuple[ActionSpec, ...] = (
         "Quit a macOS application by name",
         {"name": "string"},
         aliases=("quit_app",),
+        requires_confirmation=True,
+        confirmation_message="Are you sure you want to close {target}?",
     ),
     ActionSpec(
         "focus_app",

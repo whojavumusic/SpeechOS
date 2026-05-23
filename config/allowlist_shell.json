@@ -1,0 +1,9 @@
+{
+  "allowed_commands": [
+    "ls",
+    "pwd",
+    "date",
+    "whoami",
+    "echo"
+  ]
+}

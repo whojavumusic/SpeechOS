@@ -1,0 +1,6 @@
+# Install on NVIDIA GPU host (CUDA). Not needed on Mac orchestrator.
+nemo_toolkit[asr]>=2.0.0
+torch
+websockets>=12.0
+numpy>=1.24.0
+soundfile>=0.12.0

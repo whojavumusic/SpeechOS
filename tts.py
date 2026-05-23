@@ -1,0 +1,114 @@
+import os
+import subprocess
+import threading
+import time
+from typing import Optional
+
+_QUIET = os.environ.get("SPEECHOS_QUIET", "").lower() in ("1", "true", "yes")
+_process: Optional[subprocess.Popen] = None
+_listen_blocked_until: float = 0.0
+_COOLDOWN_SEC = int(os.environ.get("SPEECHOS_TTS_COOLDOWN_MS", "1500")) / 1000.0
+_SPEAK_LOCK = threading.Lock()
+
+
+def is_listen_blocked() -> bool:
+    """True while mic should ignore input (TTS echo window)."""
+    return time.time() < _listen_blocked_until or _SPEAK_LOCK.locked()
+
+
+def _start_cooldown() -> None:
+    global _listen_blocked_until
+    _listen_blocked_until = time.time() + _COOLDOWN_SEC
+
+
+def _play_with_say(text: str, after: bool = False) -> None:
+    """Play using macOS 'say' preserving prior behavior."""
+
+    def run() -> None:
+        global _process
+        with _SPEAK_LOCK:
+            try:
+                _process = subprocess.Popen(["say", text])
+                _process.wait()
+                _start_cooldown()
+            except Exception as e:
+                print(f"TTS Error: {e}")
+
+    if after:
+        threading.Thread(target=run, daemon=True).start()
+    else:
+        run()
+
+
+def _speak_kokoro(kokoro_speak, text: str) -> None:
+    global _process
+    with _SPEAK_LOCK:
+        try:
+            kokoro_speak(text)
+            _start_cooldown()
+        except Exception as e:
+            print(f"Kokoro TTS failed: {e}")
+            if os.environ.get("TTS_ALLOW_SAY_FALLBACK", "").lower() in (
+                "1",
+                "true",
+                "yes",
+            ):
+                _process = subprocess.Popen(["say", text])
+                _process.wait()
+                _start_cooldown()
+
+
+def speak(text: str, after: bool = False) -> None:
+    """Speak text using configured backend.
+
+    Defaults to Kokoro-82M. Set TTS_BACKEND=say for the macOS voice, or set
+    TTS_ALLOW_SAY_FALLBACK=1 to use say if Kokoro is unavailable.
+    """
+    print(f"SpeechOS: {text}")
+    _start_cooldown()
+    if _QUIET:
+        return
+
+    backend = os.environ.get("TTS_BACKEND", "kokoro").lower()
+    if backend == "kokoro":
+        try:
+            from tts_kokoro import speak as kokoro_speak
+
+            if after:
+                # play in background
+                threading.Thread(
+                    target=_speak_kokoro,
+                    args=(kokoro_speak, text),
+                    daemon=True,
+                ).start()
+                return
+            else:
+                # blocking play
+                _speak_kokoro(kokoro_speak, text)
+                return
+        except Exception as e:
+            print(f"Kokoro TTS failed: {e}")
+            if os.environ.get("TTS_ALLOW_SAY_FALLBACK", "").lower() not in (
+                "1",
+                "true",
+                "yes",
+            ):
+                return
+
+    # Fallback to macOS 'say'
+    _play_with_say(text, after=after)
+
+
+def prewarm() -> None:
+    if _QUIET:
+        return
+    backend = os.environ.get("TTS_BACKEND", "kokoro").lower()
+    if backend != "kokoro":
+        return
+    try:
+        from tts_kokoro import prewarm as kokoro_prewarm
+
+        kokoro_prewarm()
+        print("Kokoro TTS prewarm complete.")
+    except Exception as e:
+        print(f"Kokoro TTS prewarm skipped: {e}")

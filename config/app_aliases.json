@@ -1,0 +1,21 @@
+{
+  "chrome": "Google Chrome",
+  "google chrome": "Google Chrome",
+  "safari": "Safari",
+  "firefox": "Firefox",
+  "notes": "Notes",
+  "mail": "Mail",
+  "terminal": "Terminal",
+  "iterm": "iTerm",
+  "cursor": "Cursor",
+  "vscode": "Visual Studio Code",
+  "code": "Visual Studio Code",
+  "music": "Music",
+  "spotify": "Spotify",
+  "finder": "Finder",
+  "calendar": "Calendar",
+  "messages": "Messages",
+  "slack": "Slack",
+  "zoom": "zoom.us",
+  "youtube": "YouTube"
+}

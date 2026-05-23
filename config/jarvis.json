@@ -1,0 +1,10 @@
+{
+  "wake_phrases": ["jarvis"],
+  "sleep_phrases": ["bye jarvis", "goodbye jarvis", "bye-jarvis"],
+  "session_timeout_sec": 120,
+  "wake_models": ["hey_jarvis"],
+  "wake_inference_framework": "tflite",
+  "wake_threshold": 0.5,
+  "wake_ack_phrase": "Yes?",
+  "sleep_ack_phrase": "Goodbye."
+}

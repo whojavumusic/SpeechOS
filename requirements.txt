@@ -1,0 +1,22 @@
+# SpeechOS Mac orchestrator (core)
+SpeechRecognition>=3.10.0
+PyAudio>=0.2.14
+webrtcvad>=2.0.10
+websockets>=12.0
+numpy>=1.24.0
+
+# Mac STT fallbacks (install at least one)
+# pip install mlx-whisper   # Apple Silicon preferred
+# pip install faster-whisper
+
+# Optional: requests only if using legacy HTTP adapters
+requests>=2.31.0
+
+# Jarvis wake word
+openwakeword>=0.6.0
+PyAudio>=0.2.14
+
+# Kokoro TTS dependencies
+kokoro>=0.9.4
+misaki[en]
+soundfile

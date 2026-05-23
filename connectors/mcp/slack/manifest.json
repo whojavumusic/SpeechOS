@@ -1,0 +1,10 @@
+{
+  "name": "slack",
+  "title": "Slack Connector",
+  "description": "Send messages and summarize unread Slack messages.",
+  "scopes": ["chat:write", "channels:read"],
+  "tools": [
+    {"name": "send_message", "description": "Send a message to a channel or user"},
+    {"name": "unread_summary", "description": "Summarize unread messages"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "google_calendar",
+  "title": "Google Calendar Connector",
+  "description": "List and manage Google Calendar events.",
+  "scopes": ["https://www.googleapis.com/auth/calendar"],
+  "tools": [
+    {"name": "list_events", "description": "List upcoming calendar events"},
+    {"name": "create_event", "description": "Create a calendar event"},
+    {"name": "update_event", "description": "Update an existing event"}
+  ]
+}

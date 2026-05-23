@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import sys
 from typing import Any, Dict
 
 from actions.catalog import canonical_action
-from executors.mac import MacExecutor
+from executors.get_executor import get_executor
 
-_executor = MacExecutor()
+_executor = get_executor()
 
 
 def execute_command(intent: Dict[str, Any]) -> bool:
-    if sys.platform != "darwin":
-        print("SpeechOS executors currently support macOS only.")
-        return False
     intent = dict(intent)
     intent["action"] = canonical_action(str(intent.get("action", "unknown")))
     return _executor.execute(intent)

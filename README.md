@@ -205,6 +205,33 @@ python main.py
 
 ## Tests
 
+## MCP Connectors (Google Calendar, Gmail, Slack)
+
+This repository includes MCP connector implementations under `connectors/mcp/`.
+
+Setup summary:
+
+- Google Calendar & Gmail
+	- Place your OAuth client secrets JSON (from Google Cloud Console) at either:
+		- `connectors/mcp/google_calendar/client_secret.json` (or the gmail connector folder), or
+		- point the `GOOGLE_CLIENT_SECRETS` env var to the file path.
+	- The first time a connector is used it will open a local browser window to complete the installed-app OAuth flow and store a token at `config/connectors/google/token.json`.
+	- Scopes used:
+		- Google Calendar: `https://www.googleapis.com/auth/calendar`
+		- Gmail: `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/gmail.send`
+
+- Slack
+	- Provide a bot token either via `SLACK_BOT_TOKEN` env var or place it at `config/connectors/slack/token.txt`.
+
+Permissions
+
+On first use of a connector the MCP host will prompt on the CLI: "Allow SpeechOS to use connector '<name>'? [yes/no]" and store the response in `config/permissions.json`.
+
+Notes
+
+- The connectors included are full implementations and will attempt to use the real remote APIs. They will raise informative errors when credentials are not configured.
+- When running CI, either mock connector usage or pre-seed `config/permissions.json` and connector tokens to avoid interactive prompts.
+
 ```bash
 python -m unittest discover -s tests -v
 ```

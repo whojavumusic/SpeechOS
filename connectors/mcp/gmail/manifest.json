@@ -1,0 +1,10 @@
+{
+  "name": "gmail",
+  "title": "Gmail Connector",
+  "description": "Summarize inbox and send email via Gmail.",
+  "scopes": ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"],
+  "tools": [
+    {"name": "summarize_inbox", "description": "Summarize recent emails"},
+    {"name": "send_email", "description": "Send an email"}
+  ]
+}
